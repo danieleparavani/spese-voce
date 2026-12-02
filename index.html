@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Spese a voce</title>
+  <meta name="description" content="Registra le spese di ogni giorno scrivendo o a voce. I dati restano sul telefono.">
+  <meta name="theme-color" content="#F4F6FB" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0E1122" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Spese">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preload" href="fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="salta" href="#contenuto">Vai al contenuto</a>
+
+  <div id="aggiornamento" class="striscia" role="status" hidden>
+    <span>Nuova versione disponibile</span>
+    <button type="button" class="btn btn-piccolo" id="btn-aggiorna">Aggiorna</button>
+  </div>
+
+  <main id="contenuto" tabindex="-1">
+
+    <!-- OGGI -->
+    <section id="vista-oggi" class="vista" aria-labelledby="titolo-oggi">
+      <p class="data-oggi" id="data-oggi"></p>
+      <h1 id="titolo-oggi" class="visually-hidden">Spese di oggi</h1>
+      <div class="totali" aria-live="polite">
+        <div class="totale-oggi">
+          <span class="etichetta">Oggi</span>
+          <strong class="cifra-grande" id="tot-oggi">0,00 €</strong>
+        </div>
+        <div class="totali-secondari">
+          <div><span class="etichetta">Settimana</span><strong id="tot-settimana">0,00 €</strong></div>
+          <div><span class="etichetta">Mese</span><strong id="tot-mese">0,00 €</strong></div>
+        </div>
+      </div>
+
+      <div id="promemoria-backup" class="promemoria" hidden>
+        <p id="testo-promemoria"></p>
+        <button type="button" class="btn btn-piccolo" data-azione="backup">Fai il backup</button>
+      </div>
+
+      <form id="form-inserimento" class="inserimento" autocomplete="off" novalidate>
+        <label for="frase" class="domanda">Cosa hai speso?</label>
+        <div class="riga-frase">
+          <input id="frase" name="frase" type="text" inputmode="text" enterkeyhint="go"
+                 placeholder="caffè al bar 1,50" autocapitalize="sentences" spellcheck="false"
+                 aria-describedby="suggerimento-voce">
+          <button type="button" id="btn-microfono" class="microfono" aria-label="Detta la spesa">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/><path d="M18.5 11.5a6.5 6.5 0 0 1-13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <p id="suggerimento-voce" class="suggerimento" aria-live="polite"></p>
+        <button type="submit" class="btn btn-primario btn-largo">Continua</button>
+      </form>
+
+      <section class="ultime" aria-labelledby="titolo-ultime">
+        <div class="intestazione-sezione">
+          <h2 id="titolo-ultime">Ultime spese</h2>
+          <button type="button" class="link" data-vai="spese">Vedi tutte</button>
+        </div>
+        <ul id="lista-ultime" class="lista-spese"></ul>
+        <p id="vuoto-ultime" class="vuoto" hidden>Ancora nessuna spesa. Scrivi o detta la prima qui sopra.</p>
+      </section>
+    </section>
+
+    <!-- SPESE -->
+    <section id="vista-spese" class="vista" aria-labelledby="titolo-spese" hidden>
+      <h1 id="titolo-spese">Spese</h1>
+      <div class="filtri">
+        <label class="visually-hidden" for="cerca">Cerca</label>
+        <input id="cerca" type="search" placeholder="Cerca nelle descrizioni" enterkeyhint="search">
+        <label class="visually-hidden" for="filtro-categoria">Categoria</label>
+        <select id="filtro-categoria"></select>
+      </div>
+      <div id="elenco-giorni"></div>
+      <p id="vuoto-elenco" class="vuoto" hidden></p>
+    </section>
+
+    <!-- RIEPILOGO -->
+    <section id="vista-riepilogo" class="vista" aria-labelledby="titolo-riepilogo" hidden>
+      <h1 id="titolo-riepilogo">Riepilogo</h1>
+      <div class="navigatore-mese">
+        <button type="button" class="btn-icona" id="mese-prec" aria-label="Mese precedente">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 id="nome-mese" aria-live="polite"></h2>
+        <button type="button" class="btn-icona" id="mese-succ" aria-label="Mese successivo">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div id="ciambella" class="ciambella"></div>
+      <ul id="legenda" class="legenda"></ul>
+    </section>
+
+    <!-- IMPOSTAZIONI -->
+    <section id="vista-impostazioni" class="vista" aria-labelledby="titolo-impostazioni" hidden>
+      <h1 id="titolo-impostazioni">Impostazioni</h1>
+
+      <section class="gruppo" aria-labelledby="titolo-dati">
+        <h2 id="titolo-dati">I tuoi dati</h2>
+        <p class="nota" id="stato-backup"></p>
+        <div class="azioni-colonna">
+          <button type="button" class="btn btn-primario" data-azione="backup">Fai il backup (JSON)</button>
+          <button type="button" class="btn" id="btn-ripristina">Ripristina da backup</button>
+          <input type="file" id="file-backup" accept="application/json,.json" hidden>
+          <button type="button" class="btn" id="btn-csv">Esporta per Excel (CSV)</button>
+        </div>
+        <p class="nota" id="stato-persistenza"></p>
+      </section>
+
+      <section class="gruppo" aria-labelledby="titolo-categorie">
+        <div class="intestazione-sezione">
+          <h2 id="titolo-categorie">Categorie</h2>
+          <button type="button" class="link" id="btn-nuova-categoria">Aggiungi</button>
+        </div>
+        <p class="nota">Le parole chiave servono a scegliere la categoria da sola quando scrivi o detti.</p>
+        <ul id="lista-categorie" class="lista-categorie"></ul>
+      </section>
+
+      <section class="gruppo" aria-labelledby="titolo-voce">
+        <h2 id="titolo-voce">Voce</h2>
+        <label class="interruttore">
+          <input type="checkbox" id="usa-tastiera">
+          <span>Detta sempre con il microfono della tastiera</span>
+        </label>
+        <p class="nota" id="stato-voce"></p>
+      </section>
+
+      <section class="gruppo" aria-labelledby="titolo-aiuto">
+        <h2 id="titolo-aiuto">Aiuto</h2>
+        <button type="button" class="btn" data-vai="guida">Come installarla sul telefono</button>
+        <p class="nota" id="versione"></p>
+      </section>
+    </section>
+
+    <!-- GUIDA -->
+    <section id="vista-guida" class="vista guida" aria-labelledby="titolo-guida" hidden>
+      <button type="button" class="link indietro" data-vai="impostazioni">‹ Impostazioni</button>
+      <h1 id="titolo-guida">Come installarla</h1>
+      <p>Spese a voce si usa dal browser, ma installata sulla schermata Home si apre come un'app e funziona anche senza internet.</p>
+
+      <h2>Android (Chrome)</h2>
+      <ol>
+        <li>Apri il link in <strong>Chrome</strong>.</li>
+        <li>Tocca il menu <strong>⋮</strong> in alto a destra.</li>
+        <li>Scegli <strong>Installa app</strong> (su alcuni telefoni: <strong>Aggiungi a schermata Home</strong>) e conferma.</li>
+      </ol>
+
+      <h2>iPhone (Safari)</h2>
+      <ol>
+        <li>Apri il link in <strong>Safari</strong> (non da un'altra app).</li>
+        <li>Tocca <strong>Condividi</strong>, il quadrato con la freccia in su.</li>
+        <li>Scorri e scegli <strong>Aggiungi alla schermata Home</strong>, poi <strong>Aggiungi</strong>.</li>
+      </ol>
+
+      <h2>Il microfono</h2>
+      <p>La prima volta che tocchi il microfono il telefono chiede il permesso: rispondi <strong>Consenti</strong>.</p>
+      <ul>
+        <li><strong>Android:</strong> se hai negato il permesso, tocca il lucchetto accanto all'indirizzo in Chrome (o tieni premuta l'icona dell'app → Info app → Autorizzazioni) e attiva il microfono.</li>
+        <li><strong>iPhone:</strong> Impostazioni → Safari → Microfono → Consenti. Per la dettatura: Impostazioni → Generali → Tastiera → Abilita dettatura.</li>
+      </ul>
+      <p>Se il riconoscimento vocale non funziona (capita spesso su iPhone con l'app aperta dalla schermata Home, o senza internet), l'app te lo dice: tocca il campo e usa il <strong>microfono della tastiera</strong> per dettare. Il risultato è lo stesso.</p>
+
+      <h2>Fai il backup, sempre</h2>
+      <p class="importante">Le spese sono salvate <strong>solo su questo telefono</strong>. Se cancelli i dati del browser, disinstalli l'app o cambi telefono senza un backup, <strong>le perdi tutte</strong>.</p>
+      <p>Da Impostazioni → <strong>Fai il backup</strong> salvi un file da conservare (per esempio su Drive, iCloud o via email). Con <strong>Ripristina da backup</strong> lo ricarichi, anche su un telefono nuovo, senza creare doppioni. L'app ti ricorda il backup se l'ultimo ha più di 30 giorni.</p>
+    </section>
+  </main>
+
+  <nav class="barra" aria-label="Sezioni">
+    <button type="button" data-vai="oggi" aria-current="page">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5h-5v5H5a1 1 0 0 1-1-1z"/></svg>
+      <span>Oggi</span>
+    </button>
+    <button type="button" data-vai="spese">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+      <span>Spese</span>
+    </button>
+    <button type="button" data-vai="riepilogo">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"/><path d="M14 2.2V10h7.8A8 8 0 0 0 14 2.2Z" opacity=".55"/></svg>
+      <span>Riepilogo</span>
+    </button>
+    <button type="button" data-vai="impostazioni">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+      <span>Impostazioni</span>
+    </button>
+  </nav>
+
+  <!-- Scheda di conferma / modifica -->
+  <dialog id="scheda" class="scheda" aria-labelledby="titolo-scheda">
+    <form id="form-scheda" method="dialog" novalidate>
+      <div class="maniglia" aria-hidden="true"></div>
+      <h2 id="titolo-scheda">Controlla la spesa</h2>
+      <p id="frase-originale" class="frase-originale"></p>
+
+      <label for="s-importo">Importo in euro</label>
+      <div class="campo-importo">
+        <input id="s-importo" type="text" inputmode="decimal" enterkeyhint="done" aria-describedby="avviso-importo">
+        <span aria-hidden="true">€</span>
+      </div>
+      <p id="avviso-importo" class="avviso" hidden>Non ho trovato l'importo: scrivilo qui.</p>
+
+      <label for="s-descrizione">Descrizione</label>
+      <input id="s-descrizione" type="text" autocapitalize="sentences" enterkeyhint="done">
+
+      <fieldset>
+        <legend>Categoria</legend>
+        <div id="s-categorie" class="scelta-categorie"></div>
+        <p id="avviso-categoria" class="nota" hidden>Nessuna parola chiave riconosciuta: ho proposto Altro, scegli tu.</p>
+      </fieldset>
+
+      <label for="s-data">Data</label>
+      <input id="s-data" type="date">
+
+      <div class="azioni-scheda">
+        <button type="button" class="btn" id="s-annulla">Annulla</button>
+        <button type="submit" class="btn btn-primario" id="s-salva">Salva</button>
+      </div>
+      <button type="button" class="btn btn-pericolo btn-largo" id="s-elimina" hidden>Elimina spesa</button>
+    </form>
+  </dialog>
+
+  <!-- Scheda categoria -->
+  <dialog id="scheda-categoria" class="scheda" aria-labelledby="titolo-cat">
+    <form id="form-categoria" method="dialog" novalidate>
+      <div class="maniglia" aria-hidden="true"></div>
+      <h2 id="titolo-cat">Categoria</h2>
+      <label for="c-nome">Nome</label>
+      <input id="c-nome" type="text" required maxlength="40">
+      <div class="riga-due">
+        <div>
+          <label for="c-icona">Icona (emoji)</label>
+          <input id="c-icona" type="text" maxlength="4">
+        </div>
+        <div>
+          <label for="c-colore">Colore</label>
+          <input id="c-colore" type="color">
+        </div>
+      </div>
+      <label for="c-parole">Parole chiave, separate da virgola</label>
+      <textarea id="c-parole" rows="3" placeholder="bar, caffè, cornetto"></textarea>
+      <p id="c-errore" class="avviso" hidden></p>
+      <div class="azioni-scheda">
+        <button type="button" class="btn" id="c-annulla">Annulla</button>
+        <button type="submit" class="btn btn-primario">Salva</button>
+      </div>
+      <button type="button" class="btn btn-pericolo btn-largo" id="c-elimina" hidden>Elimina categoria</button>
+    </form>
+  </dialog>
+
+  <!-- Dialogo di conferma generico -->
+  <dialog id="conferma" class="dialogo" aria-labelledby="conferma-titolo" aria-describedby="conferma-testo">
+    <form method="dialog">
+      <h2 id="conferma-titolo"></h2>
+      <div id="conferma-testo"></div>
+      <div class="azioni-scheda">
+        <button type="submit" value="no" class="btn" id="conferma-no">Annulla</button>
+        <button type="submit" value="si" class="btn btn-primario" id="conferma-si">Conferma</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="avviso-toast" class="toast" role="status" aria-live="polite" hidden>
+    <span id="toast-testo"></span>
+    <button type="button" id="toast-annulla" class="link" hidden>Annulla</button>
+  </div>
+</body>
+</html>

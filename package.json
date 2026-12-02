@@ -1,0 +1,12 @@
+{
+  "name": "spese-voce",
+  "version": "1.0.0",
+  "private": true,
+  "description": "PWA per registrare le spese a voce o scrivendo; dati solo sul telefono",
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "node scripts/server.js",
+    "e2e": "node tests/e2e/prova.mjs"
+  }
+}

@@ -2,7 +2,7 @@
 // A ogni nuova pubblicazione cambiare VERSIONE: l'app mostrerà "Nuova versione disponibile".
 // I dati delle spese stanno in IndexedDB e non vengono toccati dagli aggiornamenti.
 
-const VERSIONE = '1.0.0';
+const VERSIONE = '1.1.0';
 const CACHE = 'spese-voce-' + VERSIONE;
 
 const FILE = [
@@ -17,6 +17,7 @@ const FILE = [
   'js/ciambella.js',
   'js/db.js',
   'js/formato.js',
+  'js/grafici.js',
   'js/interprete.js',
   'js/numeri-parole.js',
   'js/voce.js',

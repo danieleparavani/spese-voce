@@ -133,6 +133,15 @@ assert.equal((await page.$$('#legenda li')).length, atteseMese > 3.10 ? 2 : 1);
 await page.screenshot({ path: `${OUT}/3-riepilogo.png` });
 ok('riepilogo a ciambella del mese con importi e percentuali');
 
+const barreOggi = await page.$$eval('#grafico-giorni rect.oggi', (r) => r.length);
+const barreMesi = await page.$$eval('#grafico-mesi text.etichetta-asse', (t) => t.length);
+const righeConfronto = await page.$$eval('#confronto li', (l) => l.length);
+assert.equal(barreOggi, 1, 'la barra di oggi è evidenziata');
+assert.equal(barreMesi, 12, '12 mesi sull\'asse');
+assert.ok(righeConfronto >= 1);
+assert.match(await page.getAttribute('#grafico-mesi svg', 'aria-label'), /Totale mese per mese/);
+ok(`grafici dell'andamento: giorno per giorno (oggi evidenziato), 12 mesi, confronto con ${righeConfronto} categorie`);
+
 // ---------------------------------------------------------------- 3. CSV e backup
 console.log('\n3. CSV, backup, svuotamento e ripristino');
 await page.click('.barra [data-vai=impostazioni]');

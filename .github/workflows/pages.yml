@@ -22,8 +22,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Test dell'interprete
-        run: node --test tests/interprete.test.js
+      - name: Test dell'interprete e dei grafici
+        run: node --test tests/interprete.test.js tests/grafici.test.js
 
   build:
     needs: test

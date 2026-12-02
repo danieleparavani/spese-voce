@@ -28,9 +28,10 @@ HTML, CSS e JavaScript semplici (moduli ES), senza compilazione: i file del repo
 - `js/backup.js` CSV per Excel (`;`, virgola decimale, UTF-8 con BOM), backup/ripristino JSON senza doppioni
 - `js/formato.js` importi e date (sempre in ora locale, formato `AAAA-MM-GG`)
 - `js/ciambella.js` grafico a ciambella in SVG
+- `js/grafici.js` andamento nel tempo: barre giorno per giorno, ultimi 12 mesi, confronto per categoria con il mese prima (nel mese in corso sullo stesso periodo). Calcoli puri + disegno SVG
 - `sw.js` service worker: cache dei file, offline, aggiornamento su richiesta
 - `manifest.webmanifest`, `icons/` (generate da `scripts/icone.mjs`), `fonts/` (Bricolage Grotesque, licenza OFL)
-- `tests/interprete.test.js` test dell'interprete (node:test) · `tests/e2e/prova.mjs` prova completa nel browser (Playwright)
+- `tests/interprete.test.js`, `tests/grafici.test.js` test dell'interprete e dei calcoli dei grafici (node:test) · `tests/e2e/prova.mjs` prova completa nel browser (Playwright)
 - `.github/workflows/pages.yml` test + pubblicazione su GitHub Pages a ogni push su `main`
 
 Importi sempre interi in **centesimi** (`importoCent`). Spesa: `{id, importoCent, descrizione, categoriaId, data, creata, modificata}`.
@@ -38,7 +39,7 @@ Importi sempre interi in **centesimi** (`importoCent`). Spesa: `{id, importoCent
 ## Comandi (dalla cartella del progetto)
 Prima volta: `npm install` e `npx playwright install chromium webkit`.
 - Provare in locale: `npm run serve` → http://localhost:8080/spese-voce/
-- Test dell'interprete: `npm test`
+- Test dell'interprete e dei grafici: `npm test`
 - Prova completa nel browser (con il server avviato): `npm run e2e` (screenshot in `test-results/`)
 - Rigenerare le icone: `node scripts/icone.mjs`
 - Pubblicare: commit e `git push` su `main`; GitHub Actions esegue i test e pubblica. Controllo: `gh run list`, `gh run view`.

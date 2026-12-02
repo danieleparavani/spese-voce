@@ -273,6 +273,38 @@ main:focus { outline: none; }
 .legenda .cifra { font-family: var(--f-cifre); font-weight: 600; font-variant-numeric: tabular-nums; }
 .legenda .perc { color: var(--testo-2); font-variant-numeric: tabular-nums; min-width: 3.5em; text-align: right; }
 
+.pannello { background: var(--foglio); border-radius: var(--r-scheda); padding: 18px; margin-top: 16px; }
+.pannello h2 { margin-bottom: 2px; }
+.pannello .nota { margin: 0 0 12px; }
+.grafico { width: 100%; height: auto; display: block; overflow: visible; }
+.grafico .asse { stroke: var(--linea); stroke-width: 1.5; }
+.grafico .griglia { stroke: var(--linea); stroke-width: 1; stroke-dasharray: 3 4; }
+.grafico .etichetta-asse { font-size: 11px; fill: var(--testo-2); font-variant-numeric: tabular-nums; }
+.grafico .valore { font-family: var(--f-cifre); font-size: 12px; font-weight: 600; fill: var(--testo-2); }
+.grafico .forte { fill: var(--testo); font-weight: 700; }
+.grafico .barra-g { fill: color-mix(in srgb, var(--inchiostro) 45%, var(--foglio)); }
+.grafico .barra-g.massimo { fill: var(--inchiostro); }
+.grafico .barra-g.oggi { fill: var(--inchiostro); }
+.grafico .barra-m { fill: color-mix(in srgb, var(--inchiostro) 30%, var(--foglio)); }
+.grafico .barra-m.selezionato { fill: var(--inchiostro); }
+
+.confronto { list-style: none; margin: 0; padding: 0; }
+.confronto li {
+  display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: center;
+  padding: 11px 0; border-bottom: 1px solid var(--linea);
+}
+.confronto li:last-child { border-bottom: 0; }
+.confronto .nome { min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.confronto .cifra { font-family: var(--f-cifre); font-weight: 600; font-variant-numeric: tabular-nums; }
+.confronto .prima { display: block; color: var(--testo-2); font-size: 0.8rem; font-family: var(--f-testo); font-weight: 400; text-align: right; }
+.delta {
+  min-width: 4.8em; text-align: center; font-weight: 700; font-size: 0.85rem; font-variant-numeric: tabular-nums;
+  padding: 4px 8px; border-radius: 999px;
+}
+.delta.su { color: var(--avviso); background: var(--avviso-fondo); }
+.delta.giu { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.delta.pari { color: var(--testo-2); background: var(--carta); }
+
 /* ---------- Impostazioni ---------- */
 
 .gruppo { background: var(--foglio); border-radius: var(--r-scheda); padding: 18px; margin-bottom: 16px; }

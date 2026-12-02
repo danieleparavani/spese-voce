@@ -7,8 +7,9 @@ import { euro, numeroIt, leggiImporto, isoGiorno, lunedi, etichettaGiorno, etich
 import { voceDisponibile, ascolta, MESSAGGI_ERRORE } from './voce.js';
 import { creaCsv, creaBackup, analizzaBackup, scaricaFile } from './backup.js';
 import { disegnaCiambella } from './ciambella.js';
+import { totaliGiornalieri, totaliMensili, confrontoCategorie, graficoGiornaliero, graficoMensile } from './grafici.js';
 
-export const VERSIONE = '1.0.0';
+export const VERSIONE = '1.1.0';
 const GIORNI_PROMEMORIA = 30;
 
 const $ = (sel) => document.querySelector(sel);
@@ -191,6 +192,67 @@ function disegnaRiepilogo() {
       <span class="cifra">${euro(f.cent)}</span>
       <span class="perc">${perc.toLocaleString('it-IT', { maximumFractionDigits: 1 })}%</span></li>`;
   }).join('') || '<li class="vuoto" style="display:block">Nessuna spesa registrata in questo mese.</li>';
+
+  disegnaAndamento(anno, mese, totale);
+}
+
+const NOMI_MESE = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+
+function testoDelta(ora, prima) {
+  if (!prima && !ora) return { classe: 'pari', testo: '=' };
+  if (!prima) return { classe: 'su', testo: 'nuova', aria: 'nuova questo mese' };
+  const p = ((ora - prima) / prima) * 100;
+  const arrot = Math.round(p);
+  if (arrot === 0) return { classe: 'pari', testo: '=', aria: 'uguale' };
+  const segno = arrot > 0 ? '+' : '−';
+  return { classe: arrot > 0 ? 'su' : 'giu', testo: `${arrot > 0 ? '▲' : '▼'} ${segno}${Math.abs(arrot)}%`,
+    aria: `${arrot > 0 ? 'in aumento' : 'in calo'} del ${Math.abs(arrot)} per cento` };
+}
+
+function disegnaAndamento(anno, mese, totaleMese) {
+  const o = oggi();
+  const meseCorrente = anno === o.getFullYear() && mese === o.getMonth();
+
+  // 1. giorno per giorno
+  const giorni = totaliGiornalieri(stato.spese, anno, mese);
+  $('#grafico-giorni').replaceChildren(graficoGiornaliero(giorni, { anno, mese, oggiGiorno: meseCorrente ? o.getDate() : null }));
+  const giorniTrascorsi = meseCorrente ? o.getDate() : giorni.length;
+  const piuCaro = giorni.reduce((a, b) => (b.cent > a.cent ? b : a), giorni[0]);
+  $('#nota-giorni').textContent = totaleMese
+    ? `In media ${euro(Math.round(totaleMese / giorniTrascorsi))} al giorno. Il giorno più caro: ${piuCaro.giorno} ${NOMI_MESE[mese]}, ${euro(piuCaro.cent)}.`
+    : 'Nessuna spesa in questo mese.';
+
+  // 2. ultimi 12 mesi
+  const mesi = totaliMensili(stato.spese, anno, mese);
+  $('#grafico-mesi').replaceChildren(graficoMensile(mesi));
+  const conSpese = mesi.filter((m) => m.cent > 0);
+  $('#nota-mesi').textContent = conSpese.length
+    ? `Media dei mesi con spese: ${euro(Math.round(conSpese.reduce((t, m) => t + m.cent, 0) / conSpese.length))}. In evidenza ${NOMI_MESE[mese]}.`
+    : 'Ancora nessuna spesa negli ultimi 12 mesi.';
+
+  // 3. confronto con il mese prima, per categoria
+  const prec = new Date(anno, mese - 1, 1);
+  const nomePrec = NOMI_MESE[prec.getMonth()];
+  // nel mese in corso si confronta lo stesso periodo (es. 1–12 dicembre con 1–12 novembre)
+  const fino = meseCorrente && o.getDate() < giorni.length ? o.getDate() : null;
+  const righe = confrontoCategorie(stato.spese, anno, mese, fino);
+  const totOra = righe.reduce((t, r) => t + r.ora, 0);
+  const totPrima = righe.reduce((t, r) => t + r.prima, 0);
+  const dTot = testoDelta(totOra, totPrima);
+  const periodo = (nome) => (fino ? (fino === 1 ? `1 ${nome}` : `1–${fino} ${nome}`) : nome);
+  $('#titolo-confronto').textContent = `Rispetto a ${nomePrec}`;
+  $('#nota-confronto').textContent = righe.length
+    ? `${fino ? 'Stesso periodo: ' : 'In totale '}${euro(totOra)} (${periodo(NOMI_MESE[mese])}) contro ${euro(totPrima)} (${periodo(nomePrec)})${totPrima ? `, ${dTot.testo.replace(/[▲▼] /, '')}` : ''}.`
+    : `Nessuna spesa né in ${periodo(NOMI_MESE[mese])} né in ${periodo(nomePrec)}.`;
+  $('#confronto').innerHTML = righe.map((r) => {
+    const c = categoria(r.categoriaId);
+    const d = testoDelta(r.ora, r.prima);
+    return `<li>
+      <span class="nome">${escapa(c.icona)} ${escapa(c.nome)}</span>
+      <span class="cifra">${euro(r.ora)}<span class="prima">prima ${euro(r.prima)}</span></span>
+      <span class="delta ${d.classe}" aria-label="${escapa(d.aria || d.testo)}">${escapa(d.testo)}</span>
+    </li>`;
+  }).join('');
 }
 
 async function disegnaImpostazioni() {

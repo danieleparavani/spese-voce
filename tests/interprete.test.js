@@ -1,4 +1,4 @@
-// Test dell'interprete: node --test tests/
+// Test dell'interprete: npm test
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { interpreta } from '../js/interprete.js';

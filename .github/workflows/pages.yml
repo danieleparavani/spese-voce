@@ -22,18 +22,41 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - name: Test dell'interprete e dei grafici
-        run: node --test tests/interprete.test.js tests/grafici.test.js
+      - name: Test di interprete, grafici e scontrini
+        run: node --test tests/interprete.test.js tests/grafici.test.js tests/scontrino.test.js
+
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Europe/Rome
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Prova completa in Chromium e WebKit (Safari)
+        run: |
+          node scripts/server.js &
+          sleep 2
+          npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screenshot
+          path: test-results
 
   build:
-    needs: test
+    needs: [test, browser]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - name: Prepara i file del sito (solo l'app, niente test né strumenti)
         run: |
           mkdir _site
-          cp -r index.html manifest.webmanifest sw.js css js icons fonts _site/
+          cp -r index.html manifest.webmanifest sw.js css js icons fonts vendor _site/
           touch _site/.nojekyll
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

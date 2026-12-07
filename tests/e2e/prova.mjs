@@ -271,7 +271,11 @@ await ctx3.close();
 
 // ---------------------------------------------------------------- Safari (WebKit)
 console.log('\nExtra. Stessa app nel motore di Safari (WebKit)');
-const wk = await webkit.launch();
+const wk = await webkit.launch().catch((e) => {
+  if (process.env.CI) throw e; // su GitHub la prova con WebKit è obbligatoria
+  console.log('  – NON ESEGUITA: WebKit non parte su questo computer (viene provata su GitHub a ogni pubblicazione)');
+});
+if (wk) {
 const wctx = await wk.newContext(TELEFONO);
 const wp = await wctx.newPage();
 const werr = [];
@@ -286,6 +290,7 @@ await wp.screenshot({ path: `${OUT}/7-webkit-riepilogo.png` });
 assert.deepEqual(werr, []);
 ok('WebKit: inserimento, totale e riepilogo funzionano senza errori');
 await wk.close();
+}
 
 assert.deepEqual(errori, [], 'nessun errore nella console');
 ok('nessun errore JavaScript nella console');

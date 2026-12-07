@@ -61,6 +61,20 @@
         </div>
         <p id="suggerimento-voce" class="suggerimento" aria-live="polite"></p>
         <button type="submit" class="btn btn-primario btn-largo">Continua</button>
+        <div class="riga-scontrino" id="riga-scontrino">
+          <button type="button" class="btn" id="btn-foto">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.4"/></svg>
+            Fotografa scontrino
+          </button>
+          <button type="button" class="btn" id="btn-galleria" aria-label="Scegli la foto di uno scontrino dalla galleria">Galleria</button>
+        </div>
+        <input type="file" id="file-foto" accept="image/*" capture="environment" hidden>
+        <input type="file" id="file-galleria" accept="image/*" hidden>
+        <div class="lettura" id="lettura" hidden>
+          <p id="lettura-testo" role="status"></p>
+          <progress id="lettura-barra" max="1" aria-label="Lettura dello scontrino"></progress>
+          <button type="button" class="link" id="lettura-annulla">Annulla</button>
+        </div>
       </form>
 
       <section class="ultime" aria-labelledby="titolo-ultime">
@@ -189,6 +203,15 @@
       </ul>
       <p>Se il riconoscimento vocale non funziona (capita spesso su iPhone con l'app aperta dalla schermata Home, o senza internet), l'app te lo dice: tocca il campo e usa il <strong>microfono della tastiera</strong> per dettare. Il risultato è lo stesso.</p>
 
+      <h2>Fotografare gli scontrini</h2>
+      <p>Tocca <strong>Fotografa scontrino</strong>: l'app legge totale, negozio e data e li mette nella scheda, dove controlli e correggi prima di salvare.</p>
+      <ul>
+        <li>Appoggia lo scontrino disteso su un fondo scuro, con buona luce, e riempi l'inquadratura.</li>
+        <li>Se è molto lungo, fotografa solo la parte con il totale e la data.</li>
+        <li>La prima volta serve internet per scaricare il lettore (circa 6 MB). Poi funziona anche offline.</li>
+        <li>La foto viene letta sul telefono: l'app non la invia a nessuno e non la conserva dopo il salvataggio.</li>
+      </ul>
+
       <h2>Fai il backup, sempre</h2>
       <p class="importante">Le spese sono salvate <strong>solo su questo telefono</strong>. Se cancelli i dati del browser, disinstalli l'app o cambi telefono senza un backup, <strong>le perdi tutte</strong>.</p>
       <p>Da Impostazioni → <strong>Fai il backup</strong> salvi un file da conservare (per esempio su Drive, iCloud o via email). Con <strong>Ripristina da backup</strong> lo ricarichi, anche su un telefono nuovo, senza creare doppioni. L'app ti ricorda il backup se l'ultimo ha più di 30 giorni.</p>
@@ -220,6 +243,7 @@
       <div class="maniglia" aria-hidden="true"></div>
       <h2 id="titolo-scheda">Controlla la spesa</h2>
       <p id="frase-originale" class="frase-originale"></p>
+      <button type="button" id="s-foto" class="foto-scontrino" aria-label="Ingrandisci la foto dello scontrino" aria-expanded="false" hidden><img id="s-foto-img" alt="Foto dello scontrino"></button>
 
       <label for="s-importo">Importo in euro</label>
       <div class="campo-importo">
@@ -227,6 +251,7 @@
         <span aria-hidden="true">€</span>
       </div>
       <p id="avviso-importo" class="avviso" hidden>Non ho trovato l'importo: scrivilo qui.</p>
+      <p id="avviso-incerto" class="avviso" hidden>Controlla la cifra con la foto: non sono sicuro di averla letta bene.</p>
 
       <label for="s-descrizione">Descrizione</label>
       <input id="s-descrizione" type="text" autocapitalize="sentences" enterkeyhint="done">
@@ -239,6 +264,7 @@
 
       <label for="s-data">Data</label>
       <input id="s-data" type="date">
+      <p id="avviso-data" class="nota" hidden>Non ho trovato la data sullo scontrino: ho messo oggi.</p>
 
       <div class="azioni-scheda">
         <button type="button" class="btn" id="s-annulla">Annulla</button>

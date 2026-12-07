@@ -6,10 +6,12 @@ import { spese as dbSpese, impostazioni, nuovoId, chiediPersistenza, statoPersis
 import { euro, numeroIt, leggiImporto, isoGiorno, lunedi, etichettaGiorno, etichettaMese } from './formato.js';
 import { voceDisponibile, ascolta, MESSAGGI_ERRORE } from './voce.js';
 import { creaCsv, creaBackup, analizzaBackup, scaricaFile } from './backup.js';
+import { interpretaScontrino } from './scontrino.js';
+import { leggiFoto, LetturaAnnullata } from './ocr.js';
 import { disegnaCiambella } from './ciambella.js';
 import { totaliGiornalieri, totaliMensili, confrontoCategorie, graficoGiornaliero, graficoMensile } from './grafici.js';
 
-export const VERSIONE = '1.1.0';
+export const VERSIONE = '1.2.0';
 const GIORNI_PROMEMORIA = 30;
 
 const $ = (sel) => document.querySelector(sel);
@@ -373,28 +375,90 @@ function apriConferma(frase) {
     mostraSuggerimentoTastiera('Scrivi o detta cosa hai speso, per esempio «pane 2,40».');
     return;
   }
-  const r = interpreta(testo, { categorie: stato.categorie, oggi: oggi() });
-  schedaCorrente = { modo: 'nuova', frase: testo };
-  $('#titolo-scheda').textContent = 'Controlla la spesa';
-  $('#frase-originale').textContent = `«${testo}»`;
+  apriNuova(interpreta(testo, { categorie: stato.categorie, oggi: oggi() }), { sottotitolo: `«${testo}»` });
+}
+
+/** Foto mostrata nella scheda: resta solo in memoria e si libera alla chiusura. */
+let urlFoto = null;
+function mostraFoto(file) {
+  if (urlFoto) URL.revokeObjectURL(urlFoto);
+  urlFoto = file ? URL.createObjectURL(file) : null;
+  $('#s-foto').hidden = !urlFoto;
+  $('#s-foto').setAttribute('aria-expanded', 'false');
+  if (urlFoto) $('#s-foto-img').src = urlFoto; else $('#s-foto-img').removeAttribute('src');
+}
+
+/** Apre la scheda di conferma con i dati ricavati da una frase o da uno scontrino. */
+function apriNuova(r, { titolo = 'Controlla la spesa', sottotitolo = '', foto = null } = {}) {
+  schedaCorrente = { modo: 'nuova' };
+  $('#titolo-scheda').textContent = titolo;
+  $('#frase-originale').textContent = sottotitolo;
+  mostraFoto(foto);
+  $('#avviso-incerto').hidden = !r.importoIncerto;
+  $('#avviso-data').hidden = r.dataTrovata !== false;
   $('#s-importo').value = r.importoCent ? numeroIt(r.importoCent) : '';
   $('#s-descrizione').value = r.descrizione;
   $('#s-data').value = r.data;
   $('#s-data').max = isoGiorno(oggi());
   disegnaSceltaCategorie(r.categoriaId);
   $('#avviso-categoria').hidden = r.categoriaTrovata;
+  $('#avviso-importo').textContent = 'Non ho trovato l\'importo: scrivilo qui.';
   segnaImportoMancante(r.importoCent === null);
   $('#s-elimina').hidden = true;
   $('#s-salva').textContent = 'Salva';
   $('#scheda').showModal();
-  if (r.importoCent === null) $('#s-importo').focus();
-  else $('#s-salva').focus();
+  if (r.importoCent === null) $('#s-importo').focus({ preventScroll: true });
+  else $('#s-salva').focus({ preventScroll: true });
+  $('#scheda').scrollTop = 0;
+}
+
+// ---------- scontrino fotografato ----------
+
+let lettura = null; // AbortController della lettura in corso
+
+async function leggiScontrino(file) {
+  if (!file || lettura) return;
+  const controllo = new AbortController();
+  lettura = controllo;
+  const testo = $('#lettura-testo');
+  const barra = $('#lettura-barra');
+  $('#riga-scontrino').hidden = true;
+  $('#lettura').hidden = false;
+  try {
+    const letto = await leggiFoto(file, {
+      segnale: controllo.signal,
+      avanzamento: (fase, quota) => {
+        const t = fase === 'leggo' ? 'Leggo lo scontrino…' : 'Preparo il lettore…';
+        if (testo.textContent !== t) testo.textContent = t;
+        if (fase === 'leggo') barra.value = quota; else barra.removeAttribute('value');
+      },
+    });
+    // se nel frattempo è stata aperta un'altra scheda si aspetta che venga chiusa
+    const aperta = $('dialog[open]');
+    if (aperta) await new Promise((ok) => { aperta.addEventListener('close', ok, { once: true }); });
+    vai('oggi');
+    const r = interpretaScontrino(letto, { categorie: stato.categorie, oggi: oggi() });
+    apriNuova(r, { titolo: 'Controlla lo scontrino', foto: file });
+  } catch (err) {
+    if (err instanceof LetturaAnnullata) return;
+    console.warn('Lettura dello scontrino non riuscita:', err);
+    avviso(navigator.onLine
+      ? 'Non riesco a leggere questa foto. Riprova, oppure scrivi la spesa.'
+      : 'La prima volta serve internet per scaricare il lettore. Intanto puoi scrivere la spesa.', null, 7000);
+  } finally {
+    lettura = null;
+    $('#lettura').hidden = true;
+    $('#riga-scontrino').hidden = false;
+  }
 }
 
 function apriModifica(id) {
   const s = stato.spese.find((x) => x.id === id);
   if (!s) return;
   schedaCorrente = { modo: 'modifica', id };
+  mostraFoto(null);
+  $('#avviso-incerto').hidden = true;
+  $('#avviso-data').hidden = true;
   $('#titolo-scheda').textContent = 'Modifica la spesa';
   $('#frase-originale').textContent = '';
   $('#s-importo').value = numeroIt(s.importoCent);
@@ -659,7 +723,24 @@ function collega() {
   $('#form-scheda').addEventListener('submit', salvaScheda);
   $('#s-annulla').addEventListener('click', () => $('#scheda').close());
   $('#s-elimina').addEventListener('click', eliminaDaScheda);
+  $('#btn-foto').addEventListener('click', () => $('#file-foto').click());
+  $('#btn-galleria').addEventListener('click', () => $('#file-galleria').click());
+  for (const campo of [$('#file-foto'), $('#file-galleria')]) {
+    campo.addEventListener('change', () => {
+      const f = campo.files[0];
+      campo.value = '';
+      leggiScontrino(f);
+    });
+  }
+  $('#lettura-annulla').addEventListener('click', () => lettura?.abort());
+  $('#s-foto').addEventListener('click', () => {
+    $('#s-foto').setAttribute('aria-expanded', String($('#s-foto').getAttribute('aria-expanded') !== 'true'));
+  });
+  $('#scheda').addEventListener('close', () => { if (schedaCorrente?.modo === 'nuova') mostraFoto(null); });
+  $('#s-data').addEventListener('change', () => { $('#avviso-data').hidden = true; });
+
   $('#s-importo').addEventListener('input', () => {
+    $('#avviso-incerto').hidden = true;
     if (leggiImporto($('#s-importo').value) !== null) segnaImportoMancante(false);
   });
   $('#s-categorie').addEventListener('change', () => { $('#avviso-categoria').hidden = true; });
